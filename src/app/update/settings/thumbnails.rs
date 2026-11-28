@@ -30,9 +30,11 @@ impl FluxApp {
     ) {
         self.config.ui.thumbnail_display_size = val;
         utils::save_config(&self.config);
-        // The new size only applies to the active view's cells, so a lightweight
-        // re-sync is enough (no full reload, no thumbnail cache to bust).
-        self.sync_icon_sizes(true);
+        // Changing the display size does not change icon_size, so sync_icon_sizes
+        // would early-return on every already-matched item and never write
+        // thumb_size. Reapply the display size across all items and repaint the
+        // on-screen cells instead, so the change is visible immediately.
+        self.reapply_thumb_sizes();
     }
 
     pub fn handle_set_autoplay_video_previews(&mut self, val: bool) {

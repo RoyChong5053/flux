@@ -318,33 +318,54 @@ windowcontrols button.maximize:hover {
   margin-top: 0.5em;
 }
 
-/* Rclone section: keep the header and its rows compact so the section never
-   swallows the sidebar. Overrides the generic .sidebar-row metrics above. */
-.rclone-section-header {
-  margin: 0.15em 0;
-  padding: 0.1em 0.6em;
+/* Rclone section header (the "Rclone" title). Qualified the same way as the
+ * row rules so it stays tight and is not overridden by any generic styling. */
+.sidebar-section-label-row.rclone-section-header {
+  margin: 0.15em 0 0.25em 0;
+  padding: 0.05em 0.4em;
   min-height: 0;
 }
 
-.rclone-section-header label {
-  font-size: 0.72em;
+.sidebar-section-label-row.rclone-section-header label {
+  font-size: 0.8em;
 }
 
-.rclone-favorite-row {
+/* Rclone section: compact overrides for the rclone rows/section.
+ *
+ * Every rule is qualified with the parent `.sidebar-row` so its specificity
+ * (0,2,0) TIES the generic `.sidebar-row:not(.sidebar-section)` rule and wins
+ * on source order. Without that qualifier the generic metrics
+ * (margin/padding/min-height/border-radius) silently win and the section stays
+ * bulky — which is exactly what happened before this block. */
+.sidebar-row.rclone-favorite-row {
   margin: 0;
-  padding: 0.1em 0.45em;
+  padding: 0.05em 0.4em;
   min-height: 0;
+  border-radius: 0.4em;
 }
 
-.rclone-favorite-row image,
-.sidebar-action-btn image {
-  -gtk-icon-size: 1.05em;
-  min-width: 1.05em;
-  min-height: 1.05em;
+.sidebar-row.rclone-favorite-row:hover {
+  transform: none;
+  background-color: alpha(var(--color-fg), 0.06);
 }
 
-.sidebar-action-btn {
-  padding: 0.2em;
+.sidebar-row.rclone-favorite-row:selected {
+  transform: none;
+}
+
+.sidebar-row.rclone-favorite-row image,
+.sidebar-row.rclone-favorite-row .sidebar-action-btn image {
+  -gtk-icon-size: 1em;
+  min-width: 1em;
+  min-height: 1em;
+}
+
+.sidebar-row.rclone-favorite-row label {
+  font-size: 0.92em;
+}
+
+.sidebar-row.rclone-favorite-row .sidebar-action-btn {
+  padding: 0.15em;
   min-height: 0;
   min-width: 0;
   opacity: 0;
@@ -353,7 +374,7 @@ windowcontrols button.maximize:hover {
 
 /* Reveal the eject/remove buttons only while hovering the row, so an
    unmounted favorite costs almost no horizontal room. */
-.rclone-favorite-row:hover .sidebar-action-btn {
+.sidebar-row.rclone-favorite-row:hover .sidebar-action-btn {
   opacity: 0.9;
 }
 

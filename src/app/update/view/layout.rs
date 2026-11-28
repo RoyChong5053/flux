@@ -356,6 +356,41 @@ impl FluxApp {
         self.sync_icon_sizes(false);
     }
 
+    /// Pushes the configured thumbnail display size onto every item in the
+    /// active tab and repaints the cells currently on screen.
+    ///
+    /// Deliberately separate from [`Self::sync_icon_sizes`]: changing the
+    /// thumbnail display size leaves `icon_size` untouched, and
+    /// `sync_icon_sizes` early-returns for any item whose icon size already
+    /// matches — so it would never reach the `thumb_size` write and the setting
+    /// would silently do nothing. This walks every item instead.
+    pub(crate) fn reapply_thumb_sizes(&mut self) {
+        let thumb_size = self.config.ui.thumbnail_display_size;
+        let Some(tab) = self.tabs.get_mut(self.active_tab_index) else {
+            return;
+        };
+
+        // Update every item, whether or not it currently has a live cell.
+        for i in 0..tab.files.len() {
+            if let Some(wrapper) = tab.files.get(i) {
+                wrapper.borrow_mut().thumb_size = thumb_size;
+            }
+        }
+
+        // Repaint the on-screen cells so the new size takes effect immediately
+        // instead of waiting for the next scroll/zoom pass. `resize_in_place`
+        // re-applies the pixel size, which repaints the thumbnail texture.
+        let cells = bound_cells(&tab.files.view);
+        for cell in cells.values() {
+            if let Some(index) = cell.index {
+                if let Some(wrapper) = tab.files.get(index) {
+                    let item = wrapper.borrow_mut();
+                    item.resize_in_place(&cell.root);
+                }
+            }
+        }
+    }
+
     /// Sets the icon size of the active tab's items to the current size.
     ///
     /// With `full` set it also updates every item without a live cell, which is a
