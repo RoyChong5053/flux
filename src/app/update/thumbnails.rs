@@ -46,6 +46,9 @@ pub(super) fn handle(
         AppMsg::Thumbnails(ThumbnailsMsg::SetThumbnailSize(val)) => {
             app.handle_set_thumbnail_size(val, sender)
         }
+        AppMsg::Thumbnails(ThumbnailsMsg::SetThumbnailDisplaySize(val)) => {
+            app.handle_set_thumbnail_display_size(val, sender)
+        }
         AppMsg::Thumbnails(ThumbnailsMsg::SetShowThumbnails(val)) => {
             app.handle_set_show_thumbnails(val, sender)
         }

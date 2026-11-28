@@ -49,6 +49,12 @@ pub struct FileItem {
     pub original_icon: Option<adw::gio::Icon>,
     pub path: PathBuf,
     pub icon_size: i32,
+    /// Grid thumbnail display size in pixels, decoupled from `icon_size`.
+    ///
+    /// `0` means "follow `icon_size`" (historical behaviour); a positive value
+    /// makes media thumbnails paint at this size instead, leaving file/folder
+    /// icons at `icon_size`. Cached from config at construction time.
+    pub thumb_size: i32,
     pub is_editing: bool,
     pub is_empty: bool,
     pub is_foreign_owner: bool,
@@ -120,5 +126,20 @@ impl FileItem {
     #[inline]
     pub fn is_folder_like(&self) -> bool {
         self.is_dir || self.is_virtual_dir
+    }
+
+    /// Pixel size a grid cell should paint its preview at.
+    ///
+    /// Media items (those with a loaded `thumbnail`) honour `thumb_size` when it
+    /// is positive, decoupling thumbnail size from file icon size. File and
+    /// folder icons always use `icon_size`. `0` for `thumb_size` means "follow
+    /// `icon_size`", preserving the historical behaviour.
+    #[inline]
+    pub fn effective_display_size(&self) -> i32 {
+        if self.thumbnail.is_some() && self.thumb_size > 0 {
+            self.thumb_size
+        } else {
+            self.icon_size
+        }
     }
 }

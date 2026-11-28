@@ -5,8 +5,9 @@ use crate::domain::model::defaults::{
     default_diff_panel_width, default_ffmpeg_seek_seconds, default_ffmpeg_threads,
     default_folder_cache_capacity, default_loader_batch_size, default_max_history,
     default_max_search_results, default_mime_font_size, default_preview_panel_width,
-    default_search_panel_width, default_tag_panel_width, default_thumbnail_size,
-    default_thumbnail_threads, default_true, default_ui_scale, MAX_CONTENT_SEARCH_RESULTS,
+    default_search_panel_width, default_tag_panel_width, default_thumbnail_display_size,
+    default_thumbnail_size, default_thumbnail_threads, default_true, default_ui_scale,
+    MAX_CONTENT_SEARCH_RESULTS,
 };
 use crate::domain::model::{DeviceRename, SortBy, TerminalConfig, ThumbnailTypes};
 use serde::{Deserialize, Serialize};
@@ -108,6 +109,14 @@ pub struct UIConfig {
     /// Target dimension (in pixels) for generated and cached media preview thumbnails.
     #[serde(default = "default_thumbnail_size")]
     pub thumbnail_size: i32,
+    /// Grid thumbnail display size in pixels, decoupled from file icon size.
+    ///
+    /// `0` means "follow the icon size" (the historical behaviour): image and
+    /// video thumbnails paint at the same size as file/folder icons. A positive
+    /// value makes thumbnails paint at that size instead, so enlarging thumbnails
+    /// leaves file/folder icons untouched.
+    #[serde(default = "default_thumbnail_display_size")]
+    pub thumbnail_display_size: i32,
     /// When true, window controls appear on the left instead of the right.
     #[serde(default)]
     pub window_controls_left: bool,
@@ -339,6 +348,7 @@ impl Default for UIConfig {
             folder_cache_capacity: default_folder_cache_capacity(),
             thumbnail_threads: default_thumbnail_threads(),
             thumbnail_size: 256,
+            thumbnail_display_size: default_thumbnail_display_size(),
             max_search_results: default_max_search_results(),
             max_history: default_max_history(),
             breadcrumb_count: default_breadcrumb_count(),

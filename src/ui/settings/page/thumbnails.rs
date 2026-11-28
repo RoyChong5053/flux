@@ -52,6 +52,42 @@ pub fn build(config: &Config) -> adw::PreferencesPage {
                         }
                     }
                 },
+                add = &adw::ActionRow {
+                    set_title: &crate::i18n::markup_tr("Grid Thumbnail Size"),
+                    set_subtitle: &crate::i18n::markup_tr(
+                        "Display size of image/video thumbnails, separate from file icons (0 = follow icon size)",
+                    ),
+                    set_sensitive: config.ui.show_thumbnails,
+                    add_suffix = &gtk::DropDown {
+                        set_valign: gtk::Align::Center,
+                        set_model: Some(&{
+                            let sl = gtk::StringList::new(&[]);
+                            sl.append(&crate::i18n::tr("Follow icon size"));
+                            for sz in [16, 24, 32, 48, 64, 96, 128, 144, 160, 192, 256, 384, 512, 768] {
+                                sl.append(&format!("{} px", sz));
+                            }
+                            sl
+                        }),
+                        set_selected: {
+                            const SIZES: &[i32] = &[0, 16, 24, 32, 48, 64, 96, 128, 144, 160, 192, 256, 384, 512, 768];
+                            SIZES
+                                .iter()
+                                .position(|&sz| sz == config.ui.thumbnail_display_size)
+                                .unwrap_or(0) as u32
+                        },
+                        connect_selected_notify => move |drop| {
+                            const SIZES: &[i32] = &[0, 16, 24, 32, 48, 64, 96, 128, 144, 160, 192, 256, 384, 512, 768];
+                            let idx = drop.selected() as usize;
+                            if let Some(&size) = SIZES.get(idx) {
+                                if let Some(s) = crate::infra::SENDER.get() {
+                                    let _ = s.send(AppMsg::Thumbnails(
+                                        ThumbnailsMsg::SetThumbnailDisplaySize(size),
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                },
                 add = &adw::SwitchRow {
                     set_title: &crate::i18n::markup_tr("Lazy Thumbnails"),
                     set_subtitle: &crate::i18n::markup_tr("Generate thumbnails only for items in view"),

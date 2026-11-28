@@ -88,9 +88,9 @@ pub(super) fn apply_icon_size(
     preview_stack: &gtk::Stack,
     label: &gtk::Label,
 ) {
-    icon.set_pixel_size(item.icon_size);
+    icon.set_pixel_size(item.effective_display_size());
     if let Some(frame) = preview_stack.child_by_name("video") {
-        frame.set_size_request(item.icon_size, item.icon_size);
+        frame.set_size_request(item.effective_display_size(), item.effective_display_size());
     }
     apply_font_scale(item, label);
 }

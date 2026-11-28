@@ -281,6 +281,7 @@ path = "actions://"
                     show_thumbnails: true,
                     thumbnail_types: crate::domain::model::ThumbnailTypes::default(),
                     thumbnail_size: 256,
+                    thumbnail_display_size: 0,
                     max_content_search_results: crate::domain::model::MAX_CONTENT_SEARCH_RESULTS,
                     lazy_thumbnails: false,
                     disable_drag_and_drop: false,

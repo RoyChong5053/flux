@@ -19,6 +19,7 @@ impl FileItem {
             size: 0,
             mtime: 0,
             icon_size: 32,
+            thumb_size: 0,
             is_list_mode: false,
             max_width_chars: 20,
             grid_spacing: 10,
@@ -63,6 +64,7 @@ pub struct FileItemBuilder {
     size: u64,
     mtime: i64,
     icon_size: i32,
+    thumb_size: i32,
     is_list_mode: bool,
     max_width_chars: i32,
     grid_spacing: i32,
@@ -112,6 +114,11 @@ impl FileItemBuilder {
 
     pub fn icon_size(mut self, v: i32) -> Self {
         self.icon_size = v;
+        self
+    }
+
+    pub fn thumb_size(mut self, v: i32) -> Self {
+        self.thumb_size = v;
         self
     }
 
@@ -280,6 +287,7 @@ impl FileItemBuilder {
             original_icon: self.original_icon,
             path: self.path,
             icon_size: self.icon_size,
+            thumb_size: self.thumb_size,
             is_editing: false,
             is_empty: self.is_empty,
             is_foreign_owner: self.is_foreign_owner,

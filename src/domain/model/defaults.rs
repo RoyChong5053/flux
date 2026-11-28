@@ -52,6 +52,12 @@ pub(super) fn default_thumbnail_size() -> i32 {
     256
 }
 
+/// Grid thumbnail display size. `0` means "follow the icon size" so existing
+/// users see no change until they opt into a separate thumbnail size.
+pub(super) fn default_thumbnail_display_size() -> i32 {
+    0
+}
+
 pub(super) fn default_accent_color() -> String {
     "#1273b2".to_string()
 }

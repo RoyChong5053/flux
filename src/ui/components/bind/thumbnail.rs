@@ -21,13 +21,13 @@ pub(super) fn paint(item: &FileItem, widgets: &FileWidgets, root: &gtk::Overlay)
         crate::hit!("bind_thumbnail_paint");
         if item.thumb_hook.is_some() {
             // A freshly created cell has no pixel size yet, and a thumbnail would
-            // paint at its natural size (up to 256px) instead of the grid's icon size.
-            widgets.icon_widget.set_pixel_size(item.icon_size);
+            // paint at its natural size (up to 256px) instead of the grid's size.
+            widgets.icon_widget.set_pixel_size(item.effective_display_size());
         }
         widgets.icon_widget.set_paintable(Some(texture));
     } else {
         crate::hit!("bind_icon_paint");
-        widgets.icon_widget.set_pixel_size(item.icon_size);
+        widgets.icon_widget.set_pixel_size(item.effective_display_size());
 
         let paintable = gicon::paintable_for_gicon(item, root, &item.icon);
         widgets.icon_widget.set_paintable(Some(&paintable));

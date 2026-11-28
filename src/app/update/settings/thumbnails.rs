@@ -21,6 +21,20 @@ impl FluxApp {
         sender.input(AppMsg::Navigation(NavigationMsg::Refresh));
     }
 
+    /// Grid thumbnail display size, decoupled from file icon size. A value of 0
+    /// means "follow the icon size" (historical behaviour).
+    pub fn handle_set_thumbnail_display_size(
+        &mut self,
+        val: i32,
+        _sender: &AsyncComponentSender<Self>,
+    ) {
+        self.config.ui.thumbnail_display_size = val;
+        utils::save_config(&self.config);
+        // The new size only applies to the active view's cells, so a lightweight
+        // re-sync is enough (no full reload, no thumbnail cache to bust).
+        self.sync_icon_sizes(true);
+    }
+
     pub fn handle_set_autoplay_video_previews(&mut self, val: bool) {
         crate::hit!("handle_set_autoplay_video_previews");
         self.config.ui.autoplay_video_previews = val;

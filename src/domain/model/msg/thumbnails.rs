@@ -17,6 +17,8 @@ pub enum ThumbnailsMsg {
     TriggerVideoPreview(PathBuf),
     /// Updates the target pixel dimension for rendered and cached thumbnails.
     SetThumbnailSize(i32),
+    /// Updates the grid thumbnail *display* size in pixels (decoupled from file icon size).
+    SetThumbnailDisplaySize(i32),
     /// Set the thread count used by each FFmpeg thumbnail process.
     SetFfmpegThreads(usize),
     /// Set the seek offset (in seconds) for video thumbnail frame grabs.

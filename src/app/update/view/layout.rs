@@ -360,7 +360,7 @@ impl FluxApp {
     ///
     /// With `full` set it also updates every item without a live cell, which is a
     /// walk over the whole model and so only runs once a burst has settled.
-    fn sync_icon_sizes(&mut self, full: bool) {
+    pub(crate) fn sync_icon_sizes(&mut self, full: bool) {
         let is_list = self.is_list_mode;
         let size = if is_list {
             self.current_list_icon_size
@@ -389,6 +389,7 @@ impl FluxApp {
                     }
                     let previous = item.icon_size;
                     item.icon_size = size;
+                    item.thumb_size = self.config.ui.thumbnail_display_size;
                     if item.resize_in_place(&cell.root) {
                         true
                     } else {
@@ -416,6 +417,7 @@ impl FluxApp {
                     Some(item.clone())
                 } else {
                     item.icon_size = size;
+                    item.thumb_size = self.config.ui.thumbnail_display_size;
                     None
                 }
             });
