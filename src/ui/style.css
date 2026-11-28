@@ -318,6 +318,45 @@ windowcontrols button.maximize:hover {
   margin-top: 0.5em;
 }
 
+/* Rclone section: keep the header and its rows compact so the section never
+   swallows the sidebar. Overrides the generic .sidebar-row metrics above. */
+.rclone-section-header {
+  margin: 0.15em 0;
+  padding: 0.1em 0.6em;
+  min-height: 0;
+}
+
+.rclone-section-header label {
+  font-size: 0.72em;
+}
+
+.rclone-favorite-row {
+  margin: 0;
+  padding: 0.1em 0.45em;
+  min-height: 0;
+}
+
+.rclone-favorite-row image,
+.sidebar-action-btn image {
+  -gtk-icon-size: 1.05em;
+  min-width: 1.05em;
+  min-height: 1.05em;
+}
+
+.sidebar-action-btn {
+  padding: 0.2em;
+  min-height: 0;
+  min-width: 0;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+/* Reveal the eject/remove buttons only while hovering the row, so an
+   unmounted favorite costs almost no horizontal room. */
+.rclone-favorite-row:hover .sidebar-action-btn {
+  opacity: 0.9;
+}
+
 .sidebar-mount {
   background: transparent;
   border: 1px solid var(--border-color);
