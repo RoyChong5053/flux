@@ -56,7 +56,7 @@ impl FluxApp {
             Self::build_tabs(start_path.clone(), &config, &sender)
         };
 
-        let (sidebar, volume_monitor, network_section, sidebar_root) = {
+        let (sidebar, volume_monitor, network_section, rclone_section, sidebar_root) = {
             crate::hit!("init_components:sidebar");
             Self::build_sidebar(&config, &sender)
         };
@@ -233,6 +233,8 @@ impl FluxApp {
                 pending_keyring_saves: crate::domain::model::PendingSaves::default(),
             },
             network_section,
+            rclone_section,
+            rclone_mounted: std::collections::HashSet::new(),
             transfer_dialog: None,
             command_dialog: None,
             header_path_entry: glib::WeakRef::new(),

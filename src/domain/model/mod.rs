@@ -45,7 +45,7 @@ pub use modes::{AltCycle, FilterMode, NavigateMode};
 pub use msg::{
     ActionsMsg, AppMsg, AppSidebarMsg, ArchiveMsg, CommandMsg, DeviceMsg, FileOpsMsg, GitMsg,
     IconsMsg, LoadingMsg, NavigationMsg, NetworkMsg, PreviewMsg, PropertiesMsg, QuickListMsg,
-    SearchMsg, SettingsMsg, TabsMsg, TagsMsg, TasksMsg, TerminalMsg, ThumbnailsMsg, ToggleVerb,
+    RcloneMsg, SearchMsg, SettingsMsg, TabsMsg, TagsMsg, TasksMsg, TerminalMsg, ThumbnailsMsg, ToggleVerb,
     TransferMsg, UndoMsg, ViewMsg, WindowMsg, WindowVisibility,
 };
 pub use network::{NetworkAuthFlags, NetworkBookmark, NetworkCredentials};

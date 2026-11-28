@@ -13,6 +13,7 @@ mod network;
 mod preview;
 mod properties;
 mod quick_list;
+mod rclone;
 mod search;
 mod settings;
 mod sidebar;
@@ -40,6 +41,7 @@ pub use network::NetworkMsg;
 pub use preview::PreviewMsg;
 pub use properties::PropertiesMsg;
 pub use quick_list::QuickListMsg;
+pub use rclone::RcloneMsg;
 pub use search::SearchMsg;
 pub use settings::SettingsMsg;
 pub use sidebar::AppSidebarMsg;
@@ -81,6 +83,8 @@ pub enum AppMsg {
     Preview(PreviewMsg),
     /// File properties and metadata.
     Properties(PropertiesMsg),
+    /// rclone remotes and favorites.
+    Rclone(RcloneMsg),
     /// Quick Lists and the exclusive navigation list.
     QuickList(QuickListMsg),
     /// Search, filters and the header search state.
@@ -184,6 +188,12 @@ impl From<PropertiesMsg> for AppMsg {
 impl From<QuickListMsg> for AppMsg {
     fn from(m: QuickListMsg) -> Self {
         AppMsg::QuickList(m)
+    }
+}
+
+impl From<RcloneMsg> for AppMsg {
+    fn from(m: RcloneMsg) -> Self {
+        AppMsg::Rclone(m)
     }
 }
 

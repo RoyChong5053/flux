@@ -79,6 +79,10 @@ pub struct FluxApp {
     /// Weak reference to the inline header path entry for live text sync.
     pub header_path_entry: glib::WeakRef<gtk::Entry>,
     pub network_section: gtk::Box,
+    /// The Rclone favorites sidebar section (rebuilt in place on refresh).
+    pub rclone_section: gtk::Box,
+    /// Ids of rclone favorites currently mounted (drive their live status icon).
+    pub rclone_mounted: std::collections::HashSet<String>,
     /// The current label for the contextual Recents button.
     pub recents_label: String,
     /// The current tooltip for the contextual Recents button.

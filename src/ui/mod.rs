@@ -16,6 +16,7 @@ pub mod clipboard;
 pub mod conflict_policy;
 pub mod dialog;
 pub mod sidebar_network;
+pub mod sidebar_rclone;
 pub mod tabs;
 pub mod undo_redo;
 pub use tabs::TabState;

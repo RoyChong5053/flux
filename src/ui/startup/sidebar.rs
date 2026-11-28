@@ -16,6 +16,7 @@ impl FluxApp {
         gio::VolumeMonitor,
         gtk::Box,
         gtk::Box,
+        gtk::Box,
     ) {
         crate::hit!("build_sidebar");
         let listbox = gtk::ListBox::default();
@@ -90,6 +91,12 @@ impl FluxApp {
 
         let network_section = crate::ui::sidebar_network::build_network_section(
             &config.network_bookmarks,
+            sender.input_sender().clone(),
+        );
+
+        let rclone_section = crate::ui::sidebar_rclone::build_rclone_section(
+            crate::infra::rclone::favorites::load_favorites(),
+            std::collections::HashSet::new(),
             sender.input_sender().clone(),
         );
 
@@ -179,6 +186,6 @@ impl FluxApp {
 
         sidebar_root.append(&sidebar_container);
         sidebar_root.append(&sidebar_resize_handle);
-        (sidebar, volume_monitor, network_section, sidebar_root)
+        (sidebar, volume_monitor, network_section, rclone_section, sidebar_root)
     }
 }
