@@ -12,7 +12,6 @@ pub mod loader;
 pub mod luks;
 pub mod mounts;
 pub mod network;
-pub mod rclone;
 pub mod search;
 pub mod tasks;
 pub mod terminal;

@@ -12,7 +12,6 @@ mod loader;
 mod loading;
 pub mod navigation;
 pub mod network;
-pub mod rclone;
 pub mod search;
 pub mod session;
 pub mod settings;
@@ -62,7 +61,6 @@ impl FluxApp {
             dialogs,
             context_menu,
             network,
-            rclone,
             git,
             window,
             sidebar,

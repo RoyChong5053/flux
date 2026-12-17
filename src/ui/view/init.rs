@@ -121,7 +121,6 @@ impl FluxApp {
             sidebar_wrapper.append(model.sidebar.widget());
         }
         sidebar_wrapper.append(&model.network_section);
-        sidebar_wrapper.append(&model.rclone_section);
         widgets.sidebar_container.set_child(Some(&sidebar_wrapper));
     }
 

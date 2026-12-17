@@ -18,7 +18,6 @@ mod new_action;
 mod open_with;
 mod paste;
 mod save_search_as_tag;
-pub mod rclone;
 pub mod sidebar;
 pub mod tag_picker;
 pub mod template_editor;
