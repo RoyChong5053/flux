@@ -104,7 +104,7 @@ flux 是单实例（IPC socket），CLI 有很多测试入口：
 
 - 提交风格（跟随仓库）：Conventional Commits + scope，英文 subject，如 `fix(preview): ...`、`feat(clipboard): ...`；body 解释 why。
 - 一事一提交：崩溃修复与复制功能分开；agent.md 文档单独提交。
-- WIP 放单独分支（如 `wip/rclone-refactor`），不混入 main。
+- WIP 放单独分支（命名如 `wip/<topic>`），不混入 main；合入后删除分支。
 - 推送：`git push origin main`（以及 wip 分支）。
 
 ## 8. 其他
