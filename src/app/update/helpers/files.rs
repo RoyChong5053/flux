@@ -329,7 +329,8 @@ impl FluxApp {
     /// Internal helper to populate the clipboard with the current selection.
     ///
     /// Args:
-    ///     is_cut: If true, prefixes the text metadata with "cut" to signal a move operation.
+    ///     is_cut: If true, marks the clipboard contents as a move operation
+    ///     (via `x-special/gnome-copied-files`, the GNOME clipboard protocol).
     pub fn handle_clipboard_action(&self, is_cut: bool) {
         crate::hit!("handle_clipboard_action");
         let selection = self.get_selection_with_meta();
@@ -343,6 +344,8 @@ impl FluxApp {
         // For archive:// virtual paths, extract to a temp location first so that
         // external apps receive a real file:// URI they can act on.
         let mut uri_list = String::new();
+        // Plain filesystem paths, one per line, for text/plain.
+        let mut plain_text = String::new();
         for (path, is_dir) in &selection {
             let path_str = path.to_string_lossy();
             let uri = if path_str.starts_with(crate::infra::archive::ARCHIVE_URI) {
@@ -386,6 +389,22 @@ impl FluxApp {
 
             uri_list.push_str(&uri);
             uri_list.push_str("\r\n");
+
+            // Plain-path twin of `uri` for text/plain: terminals and other
+            // text-only consumers get usable paths. Archive entries were
+            // extracted to temp files above, so decode the real path back
+            // from the file:// URI.
+            let plain = if path_str.starts_with(crate::infra::archive::ARCHIVE_URI) {
+                gio::File::for_uri(&uri)
+                    .path()
+                    .map(|p| p.to_string_lossy().into_owned())
+            } else {
+                Some(path.to_string_lossy().into_owned())
+            };
+            if let Some(plain) = plain {
+                plain_text.push_str(&plain);
+                plain_text.push('\n');
+            }
         }
 
         if uri_list.is_empty() {
@@ -393,21 +412,34 @@ impl FluxApp {
         }
 
         let prefix = if is_cut { "cut" } else { "copy" };
-        let mut text_rep = String::from(prefix);
-        text_rep.push('\n');
-        text_rep.push_str(&uri_list);
 
-        // Create providers using raw bytes/strings
-        // text/uri-list is the industry standard for file transfers
+        // x-special/gnome-copied-files: the GNOME clipboard protocol (operation
+        // line + URI list) that Nemo, Nautilus and other GTK file managers read
+        // to tell a cut from a copy.
+        let mut gnome_rep = String::from(prefix);
+        gnome_rep.push('\n');
+        gnome_rep.push_str(&uri_list);
+
+        // Create providers using raw bytes/strings.
+        // text/uri-list is the industry standard for file transfers.
         let uri_provider = gdk::ContentProvider::for_bytes(
             "text/uri-list",
             &glib::Bytes::from(uri_list.as_bytes()),
         );
 
-        // text/plain for our internal "cut" vs "copy" detection
-        let text_provider = gdk::ContentProvider::for_value(&text_rep.to_value());
+        // text/plain: plain paths, one per line, so terminals and other
+        // text-only consumers (opencode TUI, shell, ...) receive usable paths.
+        // Flux's own paste side detects cuts through its internal per-item
+        // flags instead of a text marker (see `paste_uri_list`).
+        let text_provider = gdk::ContentProvider::for_value(&plain_text.to_value());
 
-        let content = gdk::ContentProvider::new_union(&[uri_provider, text_provider]);
+        let gnome_provider = gdk::ContentProvider::for_bytes(
+            "x-special/gnome-copied-files",
+            &glib::Bytes::from(gnome_rep.as_bytes()),
+        );
+
+        let content =
+            gdk::ContentProvider::new_union(&[uri_provider, text_provider, gnome_provider]);
 
         clipboard.set_content(Some(&content)).unwrap();
     }

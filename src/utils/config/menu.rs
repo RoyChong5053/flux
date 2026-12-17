@@ -28,6 +28,7 @@ pub fn ensure_config_file() -> PathBuf {
 "󰱝      Other Application..." => "file", "builtin::open_with_dialog"
 "󰉋      Inspect Directory" => "directory", "builtin::inspect_dir"
 "󰆏      Copy" => "all", "builtin::copy"
+"󰆏      Copy Path" => "all", "builtin::copy_path"
 "󰆐      Cut" => "all", "builtin::cut"
 "󰏊      Paste" => "all", "builtin::paste"
 "󰑕      Rename" => "all", "builtin::rename"

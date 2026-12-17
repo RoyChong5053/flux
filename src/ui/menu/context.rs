@@ -302,6 +302,15 @@ impl FluxApp {
                     "builtin::copy" => ("win.copy".to_string(), "copy"),
                     "builtin::cut" => ("win.cut".to_string(), "cut"),
                     "builtin::paste" => ("win.paste".to_string(), "paste"),
+                    "builtin::copy_path" => register_simple(
+                        &action_group,
+                        "copy-path",
+                        sender,
+                        action_toast.clone(),
+                        |s, _| {
+                            s.input(AppMsg::FileOps(FileOpsMsg::CopyPath));
+                        },
+                    ),
 
                     // Selection-based, structurally different
                     "builtin::open_new_tab" => {
