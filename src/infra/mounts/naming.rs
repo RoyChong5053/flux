@@ -53,20 +53,39 @@ fn get_fs_label(dev_node: &str) -> Option<String> {
 ///
 /// Tries, in order:
 ///   1. the LUKS backing file stem, if the device is a dm-crypt mapping,
-///   2. the filesystem label via `lsblk`,
+///   2. the filesystem label via `lsblk` (**skipped for non-block FUSE**, whose
+///      `device` is `mate10:`, `remote:path`, a source dir, ... which `lsblk`
+///      cannot resolve — it would just waste a subprocess and spew stderr;
+///      `fuseblk` mounts a real block device and still uses `lsblk`),
 ///   3. the last non-`home`, non-`$USER` component of `path`,
 ///   4. the device basename,
 ///   5. the literal string `"Mount"`.
-pub(super) fn resolve_mount_name(path: &Path, dev_node: Option<&str>) -> String {
+///
+/// `fs_type`, when known, lets us detect non-block FUSE and skip `lsblk`.
+pub(super) fn resolve_mount_name(
+    path: &Path,
+    dev_node: Option<&str>,
+    fs_type: Option<&str>,
+) -> String {
     crate::hit!("resolve_mount_name");
     let user_name = std::env::var("USER").unwrap_or_default();
+    let is_fuse = fs_type.map(super::parse::is_fuse_fs).unwrap_or(false);
+    // `fuseblk` mounts a real block device (e.g. ntfs-3g `/dev/sdX`, or a
+    // dm-crypt mapper), which `lsblk` CAN resolve — only the non-block FUSE
+    // kinds (`fuse`, `fuse.rclone`, `fuse.sshfs`, `fuse-overlayfs`, ...) have
+    // pseudo device names like `mate10:`, `remote:path`, `fuse-overlayfs`, `-`.
+    let is_fuse_block = fs_type
+        .map(|f| f.eq_ignore_ascii_case("fuseblk"))
+        .unwrap_or(false);
 
     if let Some(dev) = dev_node {
-        if let Some(luks) = resolve_luks_loop_name(dev) {
-            return luks;
-        }
-        if let Some(label) = get_fs_label(dev) {
-            return label;
+        if !is_fuse || is_fuse_block {
+            if let Some(luks) = resolve_luks_loop_name(dev) {
+                return luks;
+            }
+            if let Some(label) = get_fs_label(dev) {
+                return label;
+            }
         }
     }
 

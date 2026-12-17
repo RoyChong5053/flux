@@ -89,6 +89,10 @@ pub fn connect_volume_monitor_signals(sender: Sender<AppMsg>) {
     crate::hit!("connect_volume_monitor_signals");
     let monitor = gtk::gio::VolumeMonitor::get();
 
+    // NOTE: raw FUSE mounts created by external tools (e.g. rclone mount via
+    // `mount_disk`, sshfs, ...) are NOT reliably surfaced by `GVolumeMonitor`
+    // above. See [`connect_mount_monitor`] for the `/proc`-table watcher.
+
     let s = sender.clone();
     monitor.connect_mount_added(move |_, _| {
         let _ = s.send(AppMsg::Network(NetworkMsg::RefreshNetworkSidebar));
@@ -112,6 +116,33 @@ pub fn connect_volume_monitor_signals(sender: Sender<AppMsg>) {
 
     let s = sender.clone();
     monitor.connect_volume_changed(move |_, _| refresh_if_listing_volumes(&s));
+}
+
+/// Watch the kernel mount table for *any* mount change, not just GIO volumes.
+///
+/// `GUnixMountMonitor` watches `/proc/self/mounts` (and `/etc/mtab`) and emits
+/// `mounts-changed` / `mountpoints-changed`. Unlike `GVolumeMonitor`, it fires
+/// for raw FUSE mounts created by *external* tools — e.g. `rclone mount` /
+/// sshfs, or the `mount_disk` script mounting `/mnt/*` (e.g. `/mnt/R2`, `/mnt/GT20`, ...) — which
+/// `GVolumeMonitor` does not reliably surface. On each change we re-read the
+/// table via `AppSidebarMsg::RefreshSidebar` (off the main thread in
+/// `refresh_sidebar`).
+///
+/// Returns the monitor so the caller can keep it alive; dropping it would
+/// disconnect the handlers.
+pub fn connect_mount_monitor(sender: Sender<AppMsg>) -> gio_unix::MountMonitor {
+    crate::hit!("connect_mount_monitor");
+    let monitor = gio_unix::MountMonitor::get();
+
+    let refresh = move |_: &gio_unix::MountMonitor| {
+        let _ = sender.send(AppMsg::Sidebar(
+            crate::domain::model::AppSidebarMsg::RefreshSidebar,
+        ));
+    };
+
+    monitor.connect_mounts_changed(refresh.clone());
+    monitor.connect_mountpoints_changed(refresh);
+    monitor
 }
 
 /// Volumes appearing, disappearing or changing only matter to the sidebar

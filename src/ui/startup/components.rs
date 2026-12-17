@@ -56,7 +56,7 @@ impl FluxApp {
             Self::build_tabs(start_path.clone(), &config, &sender)
         };
 
-        let (sidebar, volume_monitor, network_section, sidebar_root) = {
+        let (sidebar, volume_monitor, mount_monitor, network_section, sidebar_root) = {
             crate::hit!("init_components:sidebar");
             Self::build_sidebar(&config, &sender)
         };
@@ -190,6 +190,7 @@ impl FluxApp {
             keymap,
             config: config.clone(),
             _volume_monitor: volume_monitor,
+            _mount_monitor: mount_monitor,
             filter: String::new(),
             is_list_mode: config.default_list_mode,
             header_view: constants::VIEW_PATH.to_string(),

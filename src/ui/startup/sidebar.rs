@@ -14,6 +14,7 @@ impl FluxApp {
     ) -> (
         FactoryVecDeque<SidebarPlace>,
         gio::VolumeMonitor,
+        gio_unix::MountMonitor,
         gtk::Box,
         gtk::Box,
     ) {
@@ -87,6 +88,11 @@ impl FluxApp {
                 sender.input_sender().clone(),
             );
         }
+
+        // Raw `/proc`-table watcher: picks up external FUSE mounts (rclone,
+        // sshfs, `mount_disk`, ...) that `GVolumeMonitor` misses.
+        let mount_monitor =
+            crate::ui::sidebar_network::connect_mount_monitor(sender.input_sender().clone());
 
         let network_section = crate::ui::sidebar_network::build_network_section(
             &config.network_bookmarks,
@@ -179,6 +185,12 @@ impl FluxApp {
 
         sidebar_root.append(&sidebar_container);
         sidebar_root.append(&sidebar_resize_handle);
-        (sidebar, volume_monitor, network_section, sidebar_root)
+        (
+            sidebar,
+            volume_monitor,
+            mount_monitor,
+            network_section,
+            sidebar_root,
+        )
     }
 }

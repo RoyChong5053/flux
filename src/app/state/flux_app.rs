@@ -136,6 +136,8 @@ pub struct FluxApp {
     pub keymap: KeyMap,
     /// Monitor for detecting connected storage devices and mount changes.
     pub _volume_monitor: gio::VolumeMonitor,
+    /// Kernel mount-table watcher (`/proc`), picks up external FUSE mounts.
+    pub _mount_monitor: gio_unix::MountMonitor,
     /// Current search/filter string.
     pub filter: String,
     /// When true the file grid renders items as compact horizontal rows

@@ -1,4 +1,8 @@
 use super::naming::{resolve_luks_loop_name, resolve_mount_name};
+use super::parse::{
+    is_fuse_fs, is_fuse_noise, parse_mountinfo_records, parse_proc_mounts_records, under_mnt,
+    MountRecord,
+};
 use gtk::gio;
 use gtk::gio::prelude::*;
 use std::fs;
@@ -6,8 +10,14 @@ use std::path::PathBuf;
 
 /// Returns `(display_name, path)` pairs for every mount point the sidebar
 /// should show: removable media under `/media` and `/run/media`, `/mnt/*`
-/// entries, FUSE mounts inside the user's home, and any active network
-/// mounts reported by [`crate::infra::network`].
+/// entries, **FUSE mounts under `/mnt`** (e.g. `rclone`/`sshfs`, including
+/// `mount_disk`'s `/mnt/*`; FUSE mounts in `$HOME` are *not* listed, to
+/// keep huge remote filesystems out of home scans), LUKS loop images, and any
+/// active network mounts reported by [`crate::infra::network`].
+///
+/// The kernel mount table is read from `/proc/self/mountinfo` (falling back to
+/// `/proc/self/mounts`, then `/etc/mtab`), with kernel octal-escapes decoded;
+/// **stale FUSE mounts** (transport endpoint not connected) are filtered out.
 pub fn get_system_mounts() -> Vec<(String, PathBuf)> {
     crate::hit!("mounts::get_system_mounts");
     let mut mounts = Vec::new();
@@ -31,7 +41,7 @@ pub fn get_system_mounts() -> Vec<(String, PathBuf)> {
             for entry in entries.flatten() {
                 let path = entry.path();
                 if path.is_dir() && path != home_dir {
-                    let name = resolve_mount_name(&path, None);
+                    let name = resolve_mount_name(&path, None, None);
                     if !mounts.iter().any(|(_, p)| p == &path) {
                         mounts.push((name, path));
                     }
@@ -40,39 +50,41 @@ pub fn get_system_mounts() -> Vec<(String, PathBuf)> {
         }
     }
 
-    if let Ok(content) = fs::read_to_string("/proc/self/mounts") {
-        for line in content.lines() {
-            let parts: Vec<&str> = line.split_whitespace().collect();
-            if parts.len() < 3 {
+    for rec in read_mount_records() {
+        let path = canonical_or_self(&rec.mountpoint);
+        let path_str = path.to_string_lossy();
+        let dev_node = rec.device.as_str();
+        let fs_type = rec.fs_type.as_str();
+
+        if path_str == "/"
+            || path_str == "/home"
+            || path_str == "/var/home"
+            || path == home_dir
+            || (path_str.starts_with("/home/") && path.components().count() <= 3)
+            || path_str.starts_with("/app")
+            || path_str.starts_with("/run/flatpak")
+        {
+            continue;
+        }
+
+        // FUSE mounts are scoped to `/mnt` (e.g. `/mnt/R2`, `/mnt/win11`, `/mnt/union/*`):
+        // `$HOME` is intentionally NOT scanned so global `grep`/`find` cannot
+        // accidentally enumerate multi-TB remotes. `/mnt` itself is excluded.
+        let is_mnt = under_mnt(&path);
+        // `is_user_fuse` (FUSE in `$HOME`) intentionally removed.
+        let is_fuse = is_fuse_fs(fs_type) && is_mnt;
+
+        let is_luks_image = resolve_luks_loop_name(dev_node).is_some();
+
+        if (is_mnt || is_luks_image) && !is_fuse_noise(&path, fs_type) {
+            // Drop dead FUSE mounts (e.g. `rclone` killed, remote gone): they
+            // linger in `/proc/self/mountinfo` with `ENOTCONN`.
+            if is_fuse && is_stale_mount(&path) {
                 continue;
             }
-            let dev_node = parts[0];
-            let path_str = parts[1];
-            let fs_type = parts[2];
-            let path = PathBuf::from(path_str);
-
-            if path_str == "/"
-                || path_str == "/home"
-                || path_str == "/var/home"
-                || path == home_dir
-                || (path_str.starts_with("/home/") && path.components().count() <= 3)
-                || path_str.starts_with("/app")
-                || path_str.starts_with("/run/flatpak")
-            {
-                continue;
-            }
-
-            let is_mnt = path_str.starts_with("/mnt/") && path_str != "/mnt";
-            let is_user_fuse =
-                fs_type.contains("fuse") && path.starts_with(&home_dir) && path != home_dir;
-
-            let is_luks_image = resolve_luks_loop_name(dev_node).is_some();
-
-            if is_mnt || is_user_fuse || is_luks_image {
-                let name = resolve_mount_name(&path, Some(dev_node));
-                if !mounts.iter().any(|(_, p)| p == &path) {
-                    mounts.push((name, path));
-                }
+            let name = resolve_mount_name(&path, Some(dev_node), Some(fs_type));
+            if !mounts.iter().any(|(_, p)| p == &path) {
+                mounts.push((name, path));
             }
         }
     }
@@ -85,6 +97,49 @@ pub fn get_system_mounts() -> Vec<(String, PathBuf)> {
     }
 
     mounts
+}
+
+/// Reads the kernel mount table, most-reliable source first:
+/// `/proc/self/mountinfo` → `/proc/self/mounts` → `/etc/mtab`.
+fn read_mount_records() -> Vec<MountRecord> {
+    if let Ok(content) = fs::read_to_string("/proc/self/mountinfo") {
+        let recs = parse_mountinfo_records(&content);
+        if !recs.is_empty() {
+            return recs;
+        }
+    }
+    if let Ok(content) = fs::read_to_string("/proc/self/mounts") {
+        let recs = parse_proc_mounts_records(&content);
+        if !recs.is_empty() {
+            return recs;
+        }
+    }
+    if let Ok(content) = fs::read_to_string("/etc/mtab") {
+        let recs = parse_proc_mounts_records(&content);
+        if !recs.is_empty() {
+            return recs;
+        }
+    }
+    Vec::new()
+}
+
+/// `path.canonicalize()`, falling back to `path` unchanged (e.g. stale FUSE
+/// mounts whose target cannot be resolved). `/proc` paths are already
+/// octal-unescaped by the parser.
+fn canonical_or_self(path: &std::path::Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
+}
+
+/// A stale/dead FUSE mount: it still appears in `/proc/self/mountinfo`, but
+/// `stat`ing its root returns `ENOTCONN` ("Transport endpoint is not
+/// connected") once the FUSE daemon is gone. Uses a single `metadata` call on
+/// the mountpoint root — it does **not** `read_dir`/enumerate, so a huge
+/// remote is never scanned. Only called for FUSE mounts on a blocking thread.
+fn is_stale_mount(path: &std::path::Path) -> bool {
+    matches!(
+        fs::metadata(path),
+        Err(e) if e.raw_os_error() == Some(libc::ENOTCONN) /* NotConnected */
+    )
 }
 
 /// A volume that is present but not mounted, as the sidebar lists it when
