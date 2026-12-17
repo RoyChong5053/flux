@@ -13,8 +13,33 @@ use std::path::PathBuf;
 
 use icons::{reset_icon_on_target, set_icon_on_target};
 
+/// GTK 4.16 and later default to the Vulkan GSK renderer. On machines with
+/// the NVIDIA proprietary driver the Vulkan path has been observed to
+/// segfault inside `libnvidia-glcore` when `gtk::Video` pushes video
+/// textures (same crash class as Debian bug #1083019), while the OpenGL
+/// renderer keeps rendering. Pin `gl` here, before any GTK init, unless the
+/// user has already chosen a renderer themselves.
+///
+/// The name is `gl`, not `ngl`: GTK 4.24 renamed the GL renderer, and the
+/// old `ngl` name now yields a half-blank window instead of the renderer.
+///
+/// Detection is `/proc/driver/nvidia/version`, which only the proprietary
+/// driver creates: NOVA/Mesa systems keep their default renderer.
+fn apply_nvidia_gsk_renderer_workaround() {
+    if std::env::var_os("GSK_RENDERER").is_some() {
+        return;
+    }
+    if !std::path::Path::new("/proc/driver/nvidia/version").exists() {
+        return;
+    }
+    std::env::set_var("GSK_RENDERER", "gl");
+}
+
 /// The binary's real entry point. `main.rs` calls this.
 pub fn run() {
+    // Before anything touches GTK: the GSK renderer is picked at init time.
+    apply_nvidia_gsk_renderer_workaround();
+
     let args: Vec<OsString> = std::env::args_os().collect();
     let home_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
     let action = resolve_startup_action(&args, home_dir.clone());
